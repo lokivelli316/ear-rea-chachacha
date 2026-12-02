@@ -1,13 +1,15 @@
 {
   "capability_id": "reverse-engineering.rea",
-  "name": "REA — Reverse Engineer Anything",
+  "name": "REA \u2014 Reverse Engineer Anything",
   "provider": "morluto/rea",
   "package": "rea-agents",
   "version": "6.8.0",
   "license": "MIT",
   "transport": "mcp-stdio",
-  "command": "npx",
-  "args": ["-y", "rea-agents@6.8.0", "mcp"],
+  "command": "rea-agents",
+  "args": [
+    "mcp"
+  ],
   "environment": {
     "REA_MCP_INPUT_SCHEMA_PROFILE": "compact",
     "REA_MCP_OUTPUT_SCHEMA_PROFILE": "compact"
@@ -20,5 +22,9 @@
     "bypass_access_controls": false,
     "copy_protected_source_by_default": false
   },
-  "status": "CONFIGURED_NOT_RUNTIME_VERIFIED"
+  "status": "CONFIGURED_NOT_RUNTIME_VERIFIED",
+  "install": {
+    "how": "scripts/install-rea.sh (one deliberate, checksum-verified install; the adapter never downloads)",
+    "npm_integrity": "sha512-9QDeRnGqEDzABZyr04eLnBXBv/c6I9/TWu/6M0MD4pEfkySI/BIgwTODIbAReX3C1x6hjw9+Jlx4A2yUSPZ9ww=="
+  }
 }
