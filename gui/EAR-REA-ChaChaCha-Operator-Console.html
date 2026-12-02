@@ -322,7 +322,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
             <div style="height:14px"></div>
             <div class="field">
               <label>Configured command</label>
-              <div class="mono" id="reaCommand">npx -y rea-agents@6.8.0 mcp</div>
+              <div class="mono" id="reaCommand">rea-agents mcp   (install once: bash scripts/install-rea.sh)</div>
             </div>
             <div style="height:12px"></div>
             <div class="field">
@@ -450,10 +450,24 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     {id:"EAR-0007", capability:"UseSuno crawl + REA stack assembly", strategy:"REBUILD / REUSE / CONNECT", status:"PARTIAL", note:"Evidence and repo static checks PASS; REA runtime + phone interaction NOT RUN."}
   ];
 
-  let features = JSON.parse(localStorage.getItem("ear.features") || "null") || seedFeatures;
+  // Saved data is read defensively: a corrupt value is set aside (never deleted)
+  // under "<key>.corrupt.<time>" and the console starts with the fallback.
+  function loadSaved(key, fallback){
+    const raw=localStorage.getItem(key);
+    if(raw===null) return fallback;
+    try{ const v=JSON.parse(raw); return v===null?fallback:v; }
+    catch(e){
+      try{ localStorage.setItem(key+".corrupt."+Date.now(), raw); localStorage.removeItem(key); }catch(_){}
+      setTimeout(()=>{ try{ toast("Saved "+key+" was unreadable; kept a copy and started fresh"); }catch(_){} },0);
+      return fallback;
+    }
+  }
+  let features = loadSaved("ear.features", null);
+  if(!Array.isArray(features)) features = seedFeatures;
   let strategy = "REBUILD";
   let currentEnvelope = null;
-  let receipts = JSON.parse(localStorage.getItem("ear.receipts") || "[]");
+  let receipts = loadSaved("ear.receipts", []);
+  if(!Array.isArray(receipts)) receipts = [];
 
   function toast(msg){
     const t=$("#toast");
@@ -583,9 +597,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       const parsed=JSON.parse(await file.text());
       const incoming=Array.isArray(parsed)?parsed:parsed.features;
       if(!Array.isArray(incoming)) throw new Error("No features array");
+      if(!confirm(`Replace the current register (${features.length} items) with ${incoming.length} items from ${file.name}?\nThe current register is kept as a backup.`)) { e.target.value=""; return; }
+      const backupKey="ear.features.backup."+new Date().toISOString().replace(/[:.]/g,"-");
+      localStorage.setItem(backupKey,JSON.stringify(features));
       features=incoming;
       localStorage.setItem("ear.features",JSON.stringify(features));
-      renderFeatures();toast("Register imported locally");
+      renderFeatures();toast("Register imported. Previous one saved as "+backupKey);
     }catch(err){toast("Import failed: "+err.message)}
     e.target.value="";
   });
@@ -638,7 +655,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     receipts=[];localStorage.removeItem("ear.receipts");renderReceipts();
   });
 
-  const prefs=JSON.parse(localStorage.getItem("ear.ui") || "{}");
+  let prefs=loadSaved("ear.ui", {});
+  if(!prefs || typeof prefs!=="object" || Array.isArray(prefs)) prefs={};
   const applyPrefs=()=>{
     const scale=Number(prefs.scale || 1);
     document.documentElement.style.setProperty("--font-scale",scale);
